@@ -1,0 +1,67 @@
+{
+  "name": "kmusic-desktop",
+  "version": "1.0.9",
+  "description": "KMusic Desktop - music streaming in a native window",
+  "main": "main.js",
+  "author": "KAIKE",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "predist": "powershell.exe -NoProfile -File build-media-controls.ps1",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^37.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.kaike.kmusic.desktop",
+    "productName": "KMusic",
+    "copyright": "Copyright (c) 2026 KAIKE",
+    "directories": {
+      "output": "../installer/output"
+    },
+    "extraResources": [
+      {
+        "from": "../web",
+        "to": "web"
+      },
+      {
+        "from": "build/KMusic.MediaControls.exe",
+        "to": "KMusic.MediaControls.exe"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "discord-presence.js",
+      "build/**/*",
+      "!build/KMusic.MediaControls.exe"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "KMusic-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KMusic",
+      "installerLanguages": [
+        "en-US"
+      ],
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

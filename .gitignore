@@ -1,0 +1,24 @@
+# Configuração privada
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+cookies*.txt
+
+# Dados e saídas locais
+data/
+*.db
+*.sqlite*
+*.log
+node_modules/
+.venv/
+__pycache__/
+installer/
+dist/
+*.exe
+*.apk
+*.ipa

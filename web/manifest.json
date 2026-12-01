@@ -1,0 +1,70 @@
+{
+  "id": "/",
+  "name": "KMUSIC",
+  "short_name": "KMUSIC",
+  "description": "Seu universo sonoro: streaming de música em alta velocidade, clipe sincronizado, letras ao vivo e clonagem de playlists.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "pt-BR",
+  "categories": [
+    "music",
+    "entertainment",
+    "audio"
+  ],
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Pesquisar Músicas",
+      "short_name": "Pesquisar",
+      "description": "Buscar músicas e artistas no KMUSIC",
+      "url": "/?view=search",
+      "icons": [
+        {
+          "src": "/assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Sua Biblioteca",
+      "short_name": "Biblioteca",
+      "description": "Acessar suas playlists e favoritos",
+      "url": "/?view=library",
+      "icons": [
+        {
+          "src": "/assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

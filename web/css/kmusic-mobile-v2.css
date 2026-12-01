@@ -1,0 +1,599 @@
+/* ==========================================================================
+   KMUSIC — MOBILE VISUAL SYSTEM v2
+   THESIS: A listening surface where artwork and type carry the brand. Refuses
+   the dashboard-of-bordered-panels arrangement the old mobile UI shipped.
+   OWN-WORLD: #08080c canvas, salmon #f6b28e as the only action color, white
+   type with #a1a1aa secondary, 12-16px radii, covers with grounded shadows.
+   STORY: Open -> greeting + vivid shortcut tiles -> dense card rows -> dock ->
+   immersive player with lyrics. Every screen speaks one vocabulary.
+   FIRST VIEWPORT: compact header, chip row, 2-col shortcut tiles, "Feito para
+   você" grid; slim dock above a 4-tab bottom bar with a salmon active marker.
+   FORM: Hybrid YT Music (chip density) + Spotify (composition, player). This
+   direction is user-pinned; the concept roll was skipped by design.
+   FINISH: unreviewed and undocumented is unfinished; this build ends with the
+   finish review, the verdict, DESIGN.md, and every shipping raster carrying
+   its provenance.
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  :root {
+    --bg-canvas: #08080c;
+    --bg-surface: #141418;
+    --bg-surface-elevated: #1c1c21;
+    --text-white: #ffffff;
+    --text-secondary: #a1a1aa;
+    --text-tertiary: #71717a;
+    --accent-kmusic: #f6b28e;
+    --accent-kmusic-hover: #ffc9a9;
+    --accent-kmusic-glow: rgba(246, 178, 142, .32);
+    --km-v2-font: 'Outfit', 'DM Sans', system-ui, -apple-system, sans-serif;
+    --km-v2-hairline: rgba(255, 255, 255, .07);
+    --km-v2-tabbar-h: var(--km-fit-tabbar-h, 62px);
+  }
+
+  /* ---- Canvas: one ambient wash, owned by the surface ------------------ */
+  html, body { background: var(--bg-canvas); }
+  /* Android WebView repaints a white frame when returning from background
+     unless the root explicitly owns an opaque dark background. */
+  html { background-color: #08080c !important; overscroll-behavior: none; }
+  body { background-color: #08080c !important; overscroll-behavior-y: contain; }
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; }
+  .app-layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  /* refinement.css reserves 137px for the old floating dock; the unified
+     bottom bar is now a body-level sibling, so that reserve is dead space. */
+  .app-layout { padding-bottom: 0 !important; }
+  .views-wrapper { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  body {
+    font-family: var(--km-v2-font);
+    color: var(--text-white);
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0 0 auto 0; height: 320px;
+    background:
+      radial-gradient(120% 80% at 12% -10%, rgba(246, 178, 142, .16), transparent 68%),
+      radial-gradient(90% 70% at 92% -20%, rgba(120, 86, 255, .10), transparent 70%),
+      linear-gradient(180deg, #101015 0%, rgba(8, 8, 12, 0) 100%);
+    pointer-events: none; z-index: 0;
+  }
+  .app-layout, .topbar-glass, .views-wrapper, .dock-player-glass, .mobile-tabbar {
+    position: relative; z-index: 1;
+  }
+
+  /* ---- Browser surfaces are part of the design -------------------------- */
+  ::selection { background: rgba(246, 178, 142, .32); color: #fff; }
+  input, textarea { caret-color: var(--accent-kmusic); }
+  :focus-visible { outline: 2px solid var(--accent-kmusic); outline-offset: 2px; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 4px; }
+
+  /* ---- Top bar: compact, translucent, one search pill ------------------ */
+  .topbar-glass {
+    background: linear-gradient(180deg, rgba(8, 8, 12, .92), rgba(8, 8, 12, .55));
+    -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+    border-bottom: 1px solid var(--km-v2-hairline);
+    padding: calc(10px + var(--km-fit-safe-top, 0px)) 14px 8px;
+    gap: 8px;
+  }
+  .search-box-glass {
+    height: 42px; border-radius: 999px;
+    background: #1b1b20; border: 1px solid rgba(255, 255, 255, .06);
+    padding: 0 14px; gap: 9px;
+  }
+  .search-box-glass .search-icon { color: var(--text-tertiary); }
+  .search-box-glass input {
+    font-family: var(--km-v2-font); font-size: 13px; color: #fff;
+    letter-spacing: -.01em;
+  }
+  .search-box-glass input::placeholder { color: #a9afbb; }
+  .account-avatar-btn {
+    width: 36px; height: 36px; min-width: 36px;
+    border-color: rgba(246, 178, 142, .45); background: #24242a;
+  }
+  .account-label { display: none; }
+  .topbar-actions button:not(.account-avatar-btn) {
+    min-height: 36px; border-radius: 999px; font-size: 12px;
+    font-weight: 700; color: var(--text-secondary);
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--km-v2-hairline);
+  }
+  .topbar-actions button:hover { color: #fff; background: rgba(255, 255, 255, .09); }
+
+  /* ---- Filter chips: YT Music density ---------------------------------- */
+  .home-filter-bar {
+    gap: 8px; padding: 0 0 var(--km-fit-chip-pad, 10px); margin-bottom: 0;
+  }
+  .home-filter-bar::-webkit-scrollbar { display: none; }
+  .home-filter-chip {
+    min-height: 34px; padding: 0 14px; border-radius: 999px;
+    background: #1b1b20; color: #d4d4d8;
+    border: 1px solid rgba(255, 255, 255, .06);
+    font-family: var(--km-v2-font); font-size: 13px; font-weight: 650;
+    letter-spacing: -.01em; white-space: nowrap; gap: 6px;
+  }
+  .home-filter-chip.active {
+    background: var(--accent-kmusic); color: #16110e;
+    border-color: var(--accent-kmusic); font-weight: 800;
+    box-shadow: none;
+  }
+  .home-filter-chip svg { width: 15px; height: 15px; }
+
+  /* ---- Shortcut tiles: Spotify's colorful 2-column grammar ------------- */
+  .quick-grid-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--km-fit-grid-gap, 9px); margin-bottom: var(--km-fit-section-gap, 22px);
+  }
+  .quick-card {
+    height: var(--km-fit-tile-h, 78px); border-radius: 12px; border: 0;
+    background: linear-gradient(135deg, #3a2a26, #1d1d22);
+    box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .75);
+    overflow: hidden; align-items: flex-start;
+  }
+  .quick-card:nth-child(6n + 2) { background: linear-gradient(135deg, #3e2b3b, #1d1d22); }
+  .quick-card:nth-child(6n + 3) { background: linear-gradient(135deg, #263a3a, #1d1d22); }
+  .quick-card:nth-child(6n + 4) { background: linear-gradient(135deg, #33304a, #1d1d22); }
+  .quick-card:nth-child(6n + 5) { background: linear-gradient(135deg, #403426, #1d1d22); }
+  .quick-card:nth-child(6n + 6) { background: linear-gradient(135deg, #2b3346, #1d1d22); }
+  .quick-card:hover { transform: translateY(-2px); border: 0; }
+  .quick-card-img {
+    position: absolute; right: -8px; bottom: -10px;
+    width: calc(var(--km-fit-tile-h, 78px) - 8px);
+    height: calc(var(--km-fit-tile-h, 78px) - 8px);
+    border-radius: 8px;
+    transform: rotate(9deg); box-shadow: 0 10px 20px rgba(0, 0, 0, .55);
+    opacity: .95;
+  }
+  .quick-card-info { padding: 12px 12px 0; align-self: flex-start; z-index: 1; }
+  .quick-card-title {
+    max-width: 92px; font-size: 13px; font-weight: 800;
+    letter-spacing: -.025em; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    white-space: normal; overflow: hidden;
+  }
+  .quick-card-artist {
+    margin-top: 3px; font-size: 10px; font-weight: 600;
+    color: rgba(255, 255, 255, .62);
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .quick-play-btn { display: none; }
+
+  /* ---- Sections & album cards: Spotify composition -------------------- */
+  .section-block { margin-bottom: var(--km-fit-section-gap, 22px); }
+  .section-header { margin-bottom: 12px; }
+  .section-heading {
+    font-family: var(--km-v2-font);
+    font-size: 23px; font-weight: 800; color: #fff;
+    letter-spacing: -.04em; line-height: 1.15;
+  }
+  .section-subtext {
+    font-size: 12px; color: var(--text-tertiary);
+    margin-top: 4px; letter-spacing: -.01em;
+  }
+  .subsection-heading {
+    font-size: 17px; font-weight: 800; letter-spacing: -.035em;
+    color: #fff; margin-bottom: 12px;
+  }
+  .music-cards-grid { gap: 16px 12px; }
+  /* More tracks visible per screen on phones. */
+  .home-tracks-grid .music-card-cover-wrap { border-radius: 8px; }
+  .home-tracks-grid .music-card-meta { padding: 8px 0 0; }
+  .home-tracks-grid .music-card-title { font-size: 12px; }
+  .music-card {
+    border: 0; background: transparent; border-radius: 12px;
+    overflow: visible; padding: 0;
+    animation: km-v2-rise .34s cubic-bezier(.16, 1, .3, 1) both;
+  }
+  .music-card-cover-wrap {
+    width: 100%; aspect-ratio: 1 / 1; border-radius: 10px;
+    overflow: hidden; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .8);
+  }
+  .music-card-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .music-card-meta { padding: 10px 2px 0; }
+  .music-card-title {
+    font-size: 13px; font-weight: 750; letter-spacing: -.02em;
+    color: #fafafa; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .music-card-artist {
+    margin-top: 3px; font-size: 11px; color: var(--text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-duration-pill {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px; background: rgba(8, 8, 12, .82);
+    border: 1px solid var(--km-v2-hairline); border-radius: 6px;
+  }
+  .card-floating-play,
+  .music-card-actions { display: none !important; }
+  @keyframes km-v2-rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---- Artist row ------------------------------------------------------ */
+  .artists-scroll-row { gap: 14px; }
+  .artist-card img, .artist-avatar, .artist-card-art {
+    border-radius: 50%; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .7);
+  }
+
+  /* ---- Library: tab pills + intentional empty state ------------------- */
+  .library-tabs {
+    gap: 8px; padding-bottom: 12px;
+  }
+  .lib-tab {
+    min-height: 34px; padding: 0 14px; border-radius: 999px;
+    background: #1b1b20; border: 1px solid rgba(255, 255, 255, .06);
+    color: var(--text-secondary); font-size: 13px; font-weight: 650;
+    white-space: nowrap;
+  }
+  .lib-tab.active {
+    background: var(--accent-kmusic); color: #16110e; font-weight: 800; border-color: transparent;
+  }
+  .library-create-button {
+    min-height: 34px; padding: 0 12px; border-radius: 999px;
+    background: transparent; border: 1px solid rgba(246, 178, 142, .38);
+    color: var(--accent-kmusic); font-size: 12px; font-weight: 750;
+  }
+  .empty-state {
+    text-align: center; padding: 56px 24px;
+    color: var(--text-secondary); font-size: 14px; line-height: 1.5;
+  }
+  .empty-state::before {
+    content: ''; display: block; width: 54px; height: 54px; margin: 0 auto 18px;
+    border-radius: 18px; border: 1px solid rgba(246, 178, 142, .3);
+    background: radial-gradient(circle at 35% 30%, rgba(246, 178, 142, .2), transparent 70%);
+  }
+
+  /* ---- Unified bottom bar: player + tabs in ONE surface ------------------ */
+  /* dock-unify.js relocates the existing dock into the tabbar (IDs preserved). */
+  :root[data-km-dock="unified"] .mobile-tabbar {
+    position: sticky !important; bottom: 0; z-index: 50;
+    height: auto; padding: 6px 6px calc(6px + var(--km-fit-safe-bottom, 0px));
+    display: grid; grid-template-columns: 1fr; gap: 6px;
+    background: rgba(9, 9, 13, .97) !important;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  }
+  :root[data-km-dock="unified"] .km-tab-row {
+    display: flex; justify-content: space-between;
+  }
+  :root[data-km-dock="unified"] .dock-player-glass {
+    position: static !important;
+    left: auto !important; right: auto !important; bottom: auto !important;
+    width: 100% !important; height: 52px !important;
+    padding: 0 10px !important; gap: 8px; border-radius: 10px !important;
+    background: linear-gradient(100deg, #262227 0%, #19191e 62%, #16161b 100%) !important;
+    border: 1px solid rgba(255, 255, 255, .09) !important;
+    box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .8);
+    overflow: hidden;
+  }
+  :root[data-km-dock="unified"] .dock-player-glass { pointer-events: none; }
+  :root[data-km-dock="unified"] .dock-player-glass > * { pointer-events: auto; }
+  :root[data-km-dock="unified"] .dock-cover {
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,.6);
+  }
+  :root[data-km-dock="unified"] .dock-title { cursor: pointer; }
+  /* Slim drag-handle above the player row: tap/swipe to expand. */
+  :root[data-km-dock="unified"] .mobile-tabbar::before {
+    content: ''; justify-self: center;
+    width: 30px; height: 3px; border-radius: 999px;
+    background: rgba(246, 178, 142, .45);
+    margin: -1px 0 0;
+  }
+
+  /* Fallback (dock not yet relocated): keep the floating bar out of the way. */
+  :root:not([data-km-dock="unified"]) .dock-player-glass {
+    position: fixed; z-index: 2100;
+    left: 8px; right: 8px; width: auto;
+    bottom: calc(var(--km-v2-tabbar-h) + var(--kmusic-safe-bottom) + 6px);
+  }
+  :root:not([data-km-dock="unified"]) .dock-player-glass::before {
+    content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px;
+    background: var(--accent-kmusic); opacity: .5; border-radius: 0 2px 2px 0;
+  }
+
+  .dock-cover {
+    width: 44px; height: 44px; border-radius: 8px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .5);
+  }
+  .dock-title { font-size: 13px; font-weight: 750; letter-spacing: -.02em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .dock-artist { font-size: 11px; color: var(--text-secondary); }
+  /* Keep the essential transport trio: prev / play-pause / next. */
+  .dock-buttons button:not(#dockPrevBtn):not(#dockPlayBtn):not(#dockNextBtn) { display: none !important; }
+  /* refinement.css hides prev/next at narrow widths — restore the transport trio. */
+  .dock-buttons #dockPrevBtn { display: inline-flex !important; }
+  .dock-buttons #dockNextBtn { display: inline-flex !important; }
+  #dockPrevBtn, #dockNextBtn { color: #d4d4d8; }
+  .mobile-lyrics-btn { display: inline-flex !important; flex: 0 0 36px; width: 36px; height: 40px; }
+  .dock-meta #dockLikeBtn { display: none; }
+  .dock-play-fab {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--accent-kmusic); color: #16110e;
+    box-shadow: 0 6px 16px -4px rgba(246, 178, 142, .5);
+  }
+  .dock-play-fab svg { width: 20px; height: 20px; }
+  #dockNextBtn { color: #d4d4d8; }
+  .dock-player-glass.buffering #dockTitle::after {
+    font-size: 11px; color: var(--accent-kmusic); font-weight: 600;
+  }
+
+  /* ---- Bottom navigation: hairline + salmon active marker ------------- */
+  .mobile-tab {
+    min-height: var(--km-v2-tabbar-h); gap: 4px;
+    border-radius: 0; background: transparent;
+    color: #85858f; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .07em;
+    position: relative;
+  }
+  .mobile-tab svg { width: 22px; height: 22px; transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+  .mobile-tab.active { color: var(--accent-kmusic); background: transparent; }
+  .mobile-tab.active svg { transform: translateY(-1px); }
+  .mobile-tab.active::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 22px; height: 3px; border-radius: 0 0 3px 3px;
+    background: var(--accent-kmusic);
+  }
+
+  /* ---- Immersive player: full commitment to the listening moment ------ */
+  .immersive-modal-glass {
+    background:
+      radial-gradient(120% 70% at 50% -10%, rgba(246, 178, 142, .22), transparent 62%),
+      linear-gradient(180deg, #141018 0%, #08080c 100%);
+    border-radius: 20px 20px 0 0;
+    /* Spotify / YT Music: slide up from the bottom, not a scale-in. */
+    transform: translateY(100%);
+    transition: transform .42s cubic-bezier(.16, 1, .3, 1), opacity .3s ease;
+    will-change: transform;
+    padding-top: calc(18px + var(--km-fit-safe-top, 0px));
+  }
+  .immersive-modal-glass.open {
+    transform: translateY(0);
+  }
+  /* While the full player is up, hide the bottom bar (YT Music behaviour). */
+  :root:has(.immersive-modal-glass.open) .mobile-tabbar {
+    transform: translateY(100%); opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .mobile-tabbar { transition: transform .35s cubic-bezier(.16,1,.3,1), opacity .25s ease; }
+  /* Drag handle at the top of the full player. */
+  .immersive-modal-glass::before {
+    content: '';
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, .28);
+    z-index: 2;
+  }
+  .imm-cover-frame { border-radius: 14px; box-shadow: 0 22px 50px -14px rgba(0, 0, 0, .9); }
+  .imm-controls-row button, .imm-scrubber-row button { color: #fff; }
+  .lyric-line { font-family: var(--km-v2-font); }
+  .lyric-line.active { color: var(--accent-kmusic) !important; }
+
+  /* ---- Auth gate inherits the same world ------------------------------- */
+  .auth-gate {
+    background:
+      radial-gradient(90% 60% at 50% -10%, rgba(246, 178, 142, .18), transparent 68%),
+      linear-gradient(180deg, #141018, #08080c 70%);
+  }
+  .auth-panel {
+    background: rgba(20, 20, 25, .96); border-color: rgba(255, 255, 255, .09);
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .9);
+  }
+  .auth-panel h1, .section-heading { font-family: var(--km-v2-font); }
+  .auth-submit { background: var(--accent-kmusic); color: #16110e; }
+  .auth-switch { color: var(--accent-kmusic); }
+
+  /* ---- Runtime profiles: APK vs Web, size & shape ----------------------- */
+  /* ── KMUSIC ISLAND (estilo Spotify / Dynamic Island) ────────────────────
+     Capsula minima e preta no topo. Ao tocar, expansiona suavemente para
+     capa + titulo + controles. Transicoes usam apenas transform/opacity.
+     ───────────────────────────────────────────────────────────────────────── */
+.kmusic-island {
+  position: fixed;
+  z-index: 2050;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  height: 42px;
+  max-width: min(372px, calc(100vw - 28px));
+  padding: 4px;
+  border-radius: 22px;
+  background: #050608;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  animation: island-in 320ms cubic-bezier(.2,.9,.3,1) both;
+}
+.kmusic-island[hidden] { display: none; }
+/* Ilha desativada: nada deve aparecer no topo nem deslocar o header. */
+.kmusic-island { display: none !important; }
+body.island-active .topbar-glass { padding-top: 0; }
+body.island-active .app-layout { padding-top: 0; }
+@keyframes island-in { from { opacity: 0; transform: translate(-50%, -10px) scale(.94); } }
+
+/* Estado compacto (padrao): so a capsula com capa + equalizer */
+.island-pill {
+  display: flex; align-items: center; gap: 8px; height: 34px;
+  padding: 0 10px 0 3px; border: 0; border-radius: 17px;
+  background: transparent; color: #fff6ee; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.island-art {
+  width: 30px; height: 30px; border-radius: 9px; object-fit: cover;
+  background: #1c1c21; border: 1px solid rgba(255,255,255,.08);
+  flex: 0 0 auto;
+}
+.island-eq { display: flex; align-items: flex-end; gap: 2px; height: 13px; }
+.island-eq i {
+  display: block; width: 2px; height: 5px; border-radius: 2px;
+  background: #f6b28e; transform-origin: bottom;
+}
+.kmusic-island.is-playing .island-eq i:nth-child(1) { animation: eq 900ms ease-in-out infinite alternate; }
+.kmusic-island.is-playing .island-eq i:nth-child(2) { animation: eq 700ms ease-in-out 120ms infinite alternate; }
+.kmusic-island.is-playing .island-eq i:nth-child(3) { animation: eq 800ms ease-in-out 240ms infinite alternate; }
+@keyframes eq { to { transform: scaleY(2.6); } }
+.island-mini-title {
+  font-size: 11px; font-weight: 700; color: #e9e2dc;
+  max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Estado expandido: capa maior + texto + acoes */
+.island-expanded {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0;
+  padding: 0 4px 0 3px;
+  opacity: 0; pointer-events: none;
+  transform: scale(.94);
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(.2,.9,.3,1);
+}
+.kmusic-island.is-expanded .island-pill { display: none; }
+.kmusic-island.is-expanded .island-expanded { opacity: 1; pointer-events: auto; transform: scale(1); }
+.kmusic-island.is-expanded { height: 52px; }
+.island-art-big {
+  width: 40px; height: 40px; border-radius: 11px; object-fit: cover;
+  background: #1c1c21; border: 1px solid rgba(255,255,255,.08); flex: 0 0 auto;
+}
+.island-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+.island-title {
+  font-size: 12px; font-weight: 750; color: #fff6ee;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.island-artist { font-size: 10px; color: #9aa1ad; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.island-actions { display: flex; align-items: center; gap: 0; }
+.island-btn {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border: 0; border-radius: 50%; background: transparent; color: #f6b28e; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.island-btn:first-child { background: rgba(246,178,142,.16); }
+.island-btn svg { width: 15px; height: 15px; fill: currentColor; }
+.island-btn:active { transform: scale(.92); }
+.island-progress {
+  position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+  transform: scaleX(0); transform-origin: left center;
+  background: #f6b28e; border-radius: 2px;
+  transition: transform .4s linear; will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .island-eq i { animation: none !important; }
+  .kmusic-island, .island-expanded { animation: none; transition: none; }
+}
+@media (max-width: 390px) { .island-mini-title { max-width: 110px; } }
+
+/* APK: fullscreen WebView owns the safe-area; no extra browser chrome.   */
+  :root[data-km-host="apk"] .topbar-glass {
+    padding-top: calc(8px + var(--km-fit-safe-top, 0px));
+  }
+  :root[data-km-host="apk"] .mobile-tabbar {
+    padding-bottom: var(--km-fit-safe-bottom, 0px);
+  }
+  /* Web: browser UI is separate — keep a touch more breathing room.        */
+  :root[data-km-host="web"] .topbar-glass {
+    padding-top: calc(12px + var(--km-fit-safe-top, 0px));
+  }
+
+  /* Small phones: denser composition, smaller type to avoid overflow.      */
+  :root[data-km-size="xs"] .section-heading { font-size: 20px; }
+  :root[data-km-size="xs"] .quick-card-title { font-size: 12px; }
+  :root[data-km-size="compact"] .section-heading { font-size: 21px; }
+
+  /* Tablets: 3-column grids, larger artwork, wider dock.                   */
+  :root[data-km-size="tablet"] .quick-grid-container,
+  :root[data-km-size="tablet"] .music-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :root[data-km-size="tablet"] .dock-player-glass { left: 16px; right: 16px; }
+  :root[data-km-size="tablet"] .section-heading { font-size: 26px; }
+
+  /* Short screens (landscape / SE): trim chrome to protect content area.   */
+  :root[data-km-shape="short"] .quick-grid-container { margin-bottom: 16px; }
+  :root[data-km-shape="short"] .topbar-glass { padding-bottom: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-card { animation: none; }
+  .immersive-modal-glass, .mobile-tabbar { transition: none !important; }
+}
+
+  /* ---- Search landing: flat chips + Spotify rows -------------------------- */
+  .search-landing-panel { padding-bottom: 40px; }
+  .search-suggestion {
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .05);
+    border-radius: 999px;
+    color: var(--text-secondary);
+  }
+  .search-suggestion .suggestion-icon { color: var(--text-tertiary); }
+  .search-suggestion:hover {
+    background: rgba(255, 255, 255, .09); color: #fff;
+  }
+  .search-landing-panel h3 {
+    font-family: var(--km-v2-font);
+    font-size: 14px; font-weight: 800; color: #fff;
+    letter-spacing: -.02em; margin: 24px 0 10px;
+  }
+  .landing-tracks {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .landing-track {
+    background: transparent; border: 0; border-radius: 12px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 6px; text-align: left; min-width: 0;
+    color: var(--text-white);
+  }
+  .landing-track:hover { background: rgba(255, 255, 255, .04); }
+  .landing-track img {
+    width: 48px; height: 48px; border-radius: 8px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.4); object-fit: cover; flex-shrink: 0;
+  }
+  .landing-track span { display: grid; gap: 3px; flex: 1; min-width: 0; }
+  .landing-track strong { font-size: 14px; font-weight: 750; letter-spacing: -.02em; color: #fafafa; }
+  .landing-track small { font-size: 12px; color: var(--text-secondary); }
+  .landing-track b { display: none; }
+
+  /* ---- Compact "Continue ouvindo" row (more music on first screens) ------ */
+  .km-continue-section { margin-top: 4px; }
+  .km-continue-row {
+    display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  }
+  .km-continue-row::-webkit-scrollbar { display: none; }
+  .km-continue-item {
+    flex: 0 0 auto; width: 210px; scroll-snap-align: start;
+    display: flex; align-items: center; gap: 10px; text-align: left;
+    background: rgba(255,255,255,.04); border: 1px solid var(--km-v2-hairline);
+    border-radius: 12px; padding: 7px; color: #fff; min-width: 0;
+  }
+  .km-continue-item img {
+    width: 46px; height: 46px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(0,0,0,.5);
+  }
+  .km-continue-item span { display: grid; gap: 3px; min-width: 0; }
+  .km-continue-item strong {
+    font-size: 12px; font-weight: 750; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; letter-spacing: -.02em;
+  }
+  .km-continue-item small { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---- Search input: single ring via wrapper ---------------------------- */
+  .search-box-glass:focus-within {
+    border-color: rgba(246, 178, 142, .55);
+    box-shadow: 0 0 0 3px rgba(246, 178, 142, .12);
+  }
+  .search-box-glass input:focus-visible { outline: none; }
+
+  /* ---- Library: tabs scroll with edge fade ----------------------------- */
+  .library-tabs {
+    overflow-x: auto; scroll-padding-right: 18px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 90%, transparent 100%);
+  }
+  .library-tabs::-webkit-scrollbar { display: none; }
+
+  /* ---- Remove duplicate playlists-toolbar CTA -------------------------- */
+  .playlists-toolbar { display: none !important; }
+}

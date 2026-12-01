@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#08080c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KMUSIC">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
+  <!-- Google Identity Services: login com Google é opcional (o login local continua disponível). -->
+  <script>window.onGoogleLibraryLoad=function(){window.dispatchEvent(new Event('google-library-load'));};</script>
+  <script src="https://accounts.google.com/gsi/client?hl=pt-BR" async defer></script>
+  <title>KMUSIC: Seu universo sonoro</title>
+
+  <!-- Layout fit: runtime host/device calibration. Must run before CSS. -->
+  <script src="/js/layout-fit.js"></script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/css/liquid-glass.css">
+  <link rel="stylesheet" href="/css/kmusic-refinement.css">
+  <link rel="stylesheet" href="/css/kmusic-mobile-v2.css">
+</head>
+<body>
+  <!-- KMUSIC v2 contract: THESIS artwork+type carry the brand, no bordered-panel dashboard. OWN-WORLD #08080c canvas, salmon #f6b28e sole action color, #a1a1aa secondary, 12-16px radii, grounded cover shadows. STORY greeting -> shortcut tiles -> card rows -> dock -> immersive lyrics. FIRST-VIEWPORT compact header, chip row, 2-col vivid tiles, "Feito para você" grid, slim dock above 4-tab bar with salmon active marker. FORM hybrid YT Music + Spotify (user-pinned, roll skipped). FINISH unreviewed and undocumented is unfinished; ends with finish review, verdict, DESIGN.md, and provenance on every raster. -->
+  <div id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-panel">
+      <div class="auth-brand"><strong>KMUSIC</strong></div>
+      <h1 id="authTitle">Sua música. Seu espaço.</h1>
+      <p>Entre para acessar suas playlists, músicas curtidas e histórico no computador e no celular.</p>
+      <form id="authForm" autocomplete="on">
+        <label for="authUsername">Nome de usuário</label>
+        <input id="authUsername" name="username" autocomplete="username" minlength="3" maxlength="32" required placeholder="seu_usuario" autocapitalize="none">
+        <label for="authPassword">Senha</label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="10" required placeholder="Mínimo de 10 caracteres">
+        <p id="authError" class="auth-error" aria-live="polite"></p>
+        <button type="submit" class="auth-submit" id="authSubmit">Entrar</button>
+      </form>
+      <div class="auth-divider" id="authDivider" hidden><span>ou continue com</span></div>
+      <div class="google-signin" id="googleSignInDiv" hidden></div>
+      <p id="googleAuthError" class="auth-error" role="alert" aria-live="assertive"></p>
+      <button type="button" class="auth-switch" id="authSwitch">Ainda não tem conta? Criar uma conta</button>
+      <small>Os dados são salvos no servidor deste projeto, não nos serviços musicais externos.</small>
+    </div>
+  </div>
+
+  <!-- Ambient Dynamic Aura -->
+  <div class="ambient-glow" id="ambientAura"></div>
+
+  <!-- App Shell -->
+  <div class="app-layout">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar-glass" aria-label="Menu lateral">
+      <div class="brand-header">
+        <img src="/assets/kmusic-header.png" alt="KMUSIC" width="38" height="38" class="brand-logo-img" fetchpriority="high">
+        <div class="brand-titles">
+          <span class="brand-title">KMUSIC</span>
+          <span class="brand-version">SEU UNIVERSO SONORO</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Principal">
+        <button type="button" class="nav-link active" data-view="home" onclick="navigateView('home')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span>Início</span>
+        </button>
+
+        <button type="button" class="nav-link" data-view="search" onclick="navigateView('search')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <span>Pesquisar</span>
+        </button>
+
+        <button type="button" class="nav-link" data-view="library" onclick="navigateView('library')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>
+          </svg>
+          <span>Sua Biblioteca</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-section-title">Playlists e Coleções</div>
+      <div class="sidebar-shortcuts collection-actions" role="group" aria-label="Ações de playlists e coleções">
+        <button type="button" class="shortcut-item" onclick="openCreatePlaylistModal()">
+          <div class="shortcut-icon plus-glass" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <span>Nova Playlist</span>
+        </button>
+        <button type="button" class="shortcut-item" onclick="openImportPlaylistModal()">
+          <div class="shortcut-icon import-glass" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <span>Clonar Playlist (YT / Spotify)</span>
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-body" id="mainScrollArea">
+      
+      <!-- Sticky Topbar with Search & Account -->
+      <header class="topbar-glass">
+        <div class="search-box-glass">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="globalSearchInput" aria-label="Pesquisar músicas, artistas ou álbuns" placeholder="O que você quer ouvir hoje? (músicas, artistas, álbuns)" autocomplete="off">
+          <button type="button" id="searchClearBtn" class="search-clear-btn" style="display:none;" title="Limpar pesquisa" aria-label="Limpar pesquisa">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="topbar-actions" role="group" aria-label="Ações da conta">
+        <button type="button" class="icon-btn-subtle mobile-header-tool" id="roomMobileOpen" title="Ouvir junto" aria-label="Ouvir junto" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v2"/></svg>
+        </button>
+        <button type="button" class="icon-btn-subtle mobile-header-tool" id="queueMobileOpen" aria-controls="queueDrawer" aria-expanded="false" title="Fila de reprodução" aria-label="Fila de reprodução">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </button>
+          <div class="account-cluster">
+            <button type="button" id="accountAvatarBtn" class="account-avatar-btn" title="Alterar foto de perfil" aria-label="Alterar foto de perfil">
+              <span id="accountAvatarPlaceholder" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <img id="accountAvatarImg" src="/assets/kmusic-mark.svg" alt="Sua foto de perfil" width="38" height="38" hidden>
+            </button>
+            <input id="accountAvatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <span id="accountLabel" class="account-label"></span>
+            <button class="account-logout" id="accountLogoutBtn" type="button" title="Sair da conta">Sair</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Views Container -->
+      <div class="views-wrapper">
+        
+        <!-- 1. HOME VIEW -->
+        <section id="viewHome" class="view-panel active">
+          <!-- Personalized Taste & Discovery Filter Bar -->
+          <div class="home-filter-bar" role="toolbar" aria-label="Filtrar músicas por gosto e histórico">
+            <button type="button" class="home-filter-chip active" data-home-filter="all" aria-pressed="true">Tudo</button>
+            <button type="button" class="home-filter-chip" data-home-filter="for-you" aria-pressed="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span>Para você</span>
+            </button>
+            <button type="button" class="home-filter-chip" data-home-filter="unheard" aria-pressed="false">Descobertas inéditas</button>
+            <div class="home-seed-chips" id="homeSeedChips"></div>
+          </div>
+
+          <!-- Quick 2x3 Grid -->
+          <div class="quick-grid-container" id="homeQuickGrid"></div>
+
+          <!-- Personalized Recommendations Section (Based on Listening History) -->
+          <div class="section-block for-you-section" id="forYouSection">
+            <div class="section-header section-header-split">
+              <div>
+                <h2 class="section-heading" id="forYouHeading">Para o seu gosto</h2>
+                <p class="section-subtext" id="forYouSubtext">Sugestões calculadas a partir das músicas que você já escutou</p>
+              </div>
+              <button type="button" class="btn-refresh-recs" id="refreshRecsBtn" title="Atualizar sugestões com base no histórico">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Atualizar</span>
+              </button>
+            </div>
+            <div class="music-cards-grid" id="forYouTracksGrid"></div>
+          </div>
+
+          <!-- Section: Em Alta -->
+          <div class="section-block" id="homeChartsSection">
+            <div class="section-header">
+              <h2 class="section-heading">Mais Tocadas no Brasil</h2>
+            </div>
+            <div class="music-cards-grid home-tracks-grid" id="homeTracksGrid"></div>
+          </div>
+
+          <!-- Section: Featured Artists -->
+          <div class="section-block" id="homeArtistsSection">
+            <div class="section-header">
+              <h2 class="section-heading">Artistas em Destaque</h2>
+            </div>
+            <div class="artists-scroll-row" id="homeArtistsGrid"></div>
+          </div>
+        </section>
+
+        <!-- 2. SEARCH VIEW -->
+        <section id="viewSearch" class="view-panel" style="display:none;">
+          <div id="searchLanding" class="search-landing-panel" hidden></div>
+          <div class="section-header">
+            <h2 class="section-heading" id="searchQueryTitle">Resultados da Pesquisa</h2>
+          </div>
+
+          <!-- Songs FIRST: the searched track is the primary result. -->
+          <div class="section-block">
+            <h3 class="subsection-heading">Músicas</h3>
+            <div class="music-cards-grid" id="searchResultsGrid"></div>
+          </div>
+
+          <!-- Matching Artists Row (secondary) -->
+          <div id="searchArtistsRow" class="section-block" style="display:none;">
+            <h3 class="subsection-heading">Artistas</h3>
+            <div class="artists-scroll-row" id="searchArtistsGrid"></div>
+          </div>
+        </section>
+
+        <!-- 3. ARTIST CHANNEL VIEW -->
+        <section id="viewArtist" class="view-panel" style="display:none;">
+          <div class="artist-hero-banner" id="artistHeroBanner">
+            <div class="artist-hero-content">
+              <img src="/assets/kmusic-mark.svg" alt="Avatar do artista" width="140" height="140" class="artist-hero-avatar" id="artistHeroAvatar">
+              <div class="artist-hero-details">
+                <span class="verified-badge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="#3b82f6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4" stroke="#fff" stroke-width="2" fill="none"/></svg>
+                  Artista Oficial
+                </span>
+                <h2 class="artist-hero-name" id="artistHeroName">Nome do Artista</h2>
+                <p class="artist-hero-subs" id="artistHeroSubs">Artista</p>
+                <div class="artist-hero-actions">
+                  <button type="button" class="btn-follow" id="artistFollowBtn">Seguir</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <h3 class="section-heading">Músicas Populares</h3>
+            <div class="songs-table-container" id="artistSongsTable"></div>
+          </div>
+
+          <div class="section-block">
+            <h3 class="section-heading">Discografia</h3>
+            <div class="albums-grid" id="artistAlbumsGrid"></div>
+          </div>
+        </section>
+
+        <!-- 4. LIBRARY VIEW -->
+        <section id="viewLibrary" class="view-panel" style="display:none;">
+          <div class="section-header section-header-split">
+            <h2 class="section-heading">Sua Biblioteca</h2>
+            <button type="button" class="library-create-button" onclick="openCreatePlaylistModal()" aria-label="Criar nova playlist">+ Nova playlist</button>
+          </div>
+
+          <div class="library-tabs" role="tablist" aria-label="Seções da biblioteca">
+            <button type="button" class="lib-tab active" data-tab="playlists">Playlists</button>
+            <button type="button" class="lib-tab" data-tab="liked">Músicas Curtidas</button>
+            <button type="button" class="lib-tab" data-tab="history">Histórico</button>
+            <button type="button" class="lib-tab" data-tab="artists">Artistas Seguidos</button>
+          </div>
+
+          <div class="lib-tab-content" id="libTabContent"></div>
+        </section>
+
+        <!-- 5. PLAYLIST DETAIL VIEW -->
+        <section id="viewPlaylistDetail" class="view-panel" style="display:none;">
+          <div class="playlist-detail-hero">
+            <div class="playlist-big-cover" aria-hidden="true">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <div class="playlist-hero-info">
+              <span class="playlist-tag">Playlist Pessoal</span>
+              <h2 class="playlist-detail-title" id="playlistDetailTitle">Minha Playlist</h2>
+              <p class="playlist-detail-desc" id="playlistDetailDesc">0 faixas</p>
+              <div class="playlist-hero-buttons">
+                <button type="button" class="btn-primary-glass" id="playlistPlayAllBtn">Tocar Tudo</button>
+                <button class="playlist-action" id="playlistRenameBtn" type="button">Editar nome</button>
+                <button class="playlist-action danger" id="playlistDeleteBtn" type="button">Excluir playlist</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="music-cards-grid" id="playlistDetailTracks"></div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <nav class="mobile-tabbar" aria-label="Navegação principal">
+    <button type="button" class="mobile-tab active" data-view="home" onclick="navigateView('home')" aria-label="Ir para Início" aria-current="page">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Início</span>
+    </button>
+    <button type="button" class="mobile-tab" data-view="search" onclick="navigateView('search')" aria-label="Pesquisar">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.5"/><path d="m16.5 16.5 5 5"/></svg><span>Buscar</span>
+    </button>
+    <button type="button" class="mobile-tab" data-view="library" onclick="navigateView('library')" aria-label="Abrir biblioteca">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 6v14M18 3l3 17"/></svg><span>Biblioteca</span>
+    </button>
+    <button type="button" class="mobile-tab" onclick="openCreatePlaylistModal()" aria-label="Criar playlist">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>Criar</span>
+    </button>
+  </nav>
+
+  <!-- FLOATING DOCK PLAYER -->
+  <footer class="dock-player-glass" aria-label="Controles de reprodução">
+    <!-- Left: Track Info -->
+    <div class="dock-meta">
+      <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=120" id="dockCover" alt="Capa da música atual" width="52" height="52" class="dock-cover" referrerpolicy="no-referrer">
+      <div class="dock-titles">
+        <h4 id="dockTitle" class="dock-title">Selecione uma música</h4>
+        <p id="dockArtist" class="dock-artist">KMUSIC Studio</p>
+        <p id="dockStatus" class="dock-status" role="status" aria-live="polite" hidden></p>
+      </div>
+      <button type="button" class="icon-btn-subtle" id="dockLikeBtn" title="Curtir faixa" aria-label="Curtir faixa">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      </button>
+    </div>
+
+    <button type="button" class="mobile-lyrics-btn" id="mobileLyricsBtn" title="Abrir clipe e letra" aria-label="Abrir clipe e letra da música">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 6 3-6 3z"/></svg>
+    </button>
+
+    <!-- Center: Playback Controls & Scrubber -->
+    <div class="dock-controls-cluster">
+      <div class="dock-buttons" role="group" aria-label="Controles de reprodução">
+        <div class="dock-transport" role="group" aria-label="Navegação de faixas">
+          <button type="button" class="icon-btn-ctrl" id="dockPrevBtn" title="Faixa anterior" aria-label="Faixa anterior">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button type="button" class="dock-play-fab" id="dockPlayBtn" title="Reproduzir ou pausar" aria-label="Reproduzir ou pausar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          </button>
+          <button type="button" class="icon-btn-ctrl" id="dockNextBtn" title="Próxima faixa" aria-label="Próxima faixa">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+        <div class="dock-modes" role="group" aria-label="Modos de reprodução">
+          <button type="button" class="icon-btn-ctrl" id="dockShuffleBtn" title="Ordem aleatória" aria-label="Ordem aleatória" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.8-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.4c1.3 0 2.5.6 3.3 1.7l6.1 8.6c.8 1.1 2 1.7 3.3 1.7H22"/><path d="m18 22 4-4-4-4"/></svg>
+          </button>
+          <button type="button" class="icon-btn-ctrl" id="dockRepeatBtn" title="Repetição desligada" aria-label="Repetição desligada" aria-pressed="false">
+            <span class="repeat-one-marker" hidden>1</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="dock-scrubber-row">
+            <span class="time-label" id="dockCurrentTime">0:00</span>
+        <input type="range" class="glass-slider scrubber-slider" id="dockProgressBar" aria-label="Progresso da faixa" min="0" max="100" value="0" step="0.1">
+            <span class="time-label" id="dockTotalTime">0:00</span>
+      </div>
+    </div>
+
+    <!-- Right: Volume (with diagonal mute slash), Video Clip & Utilities -->
+    <div class="dock-tools" role="group" aria-label="Volume e utilitários">
+      <div class="dock-volume-group" role="group" aria-label="Volume">
+        <button type="button" class="icon-btn-subtle mute-toggle-btn" id="dockMuteBtn" title="Silenciar áudio" aria-label="Silenciar áudio" aria-pressed="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path class="speaker-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path class="speaker-wave speaker-wave-outer" d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          <line class="mute-slash-backdrop" x1="3" y1="3" x2="21" y2="21"/>
+          <line class="mute-slash-line" x1="3" y1="3" x2="21" y2="21"/>
+          </svg>
+        </button>
+        <input type="range" class="glass-slider volume-slider" id="dockVolumeSlider" aria-label="Volume" min="0" max="1" value="0.9" step="0.02">
+      </div>
+      <div class="dock-utility-group" role="group" aria-label="Utilitários do player">
+        <button type="button" class="icon-btn-subtle" id="dockVideoBtn" title="Assistir clipe sincronizado" aria-label="Assistir clipe sincronizado">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="icon-btn-subtle" id="roomOpen" title="Ouvir junto" aria-label="Ouvir junto" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v2"/></svg>
+        </button>
+        <button type="button" class="icon-btn-subtle" id="dockQueueBtn" aria-controls="queueDrawer" aria-expanded="false" title="Fila de reprodução" aria-label="Fila de reprodução">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </button>
+        <button type="button" class="icon-btn-subtle" id="dockFullscreenBtn" title="Abrir player expandido com clipe e letra" aria-label="Abrir player expandido">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- QUEUE DRAWER -->
+  <div class="queue-overlay" id="queueOverlay"></div>
+  <aside class="queue-drawer-glass" id="queueDrawer" aria-label="Fila de reprodução">
+    <div class="queue-header">
+      <h3 class="queue-title">Fila de Reprodução</h3>
+      <div class="queue-header-actions">
+        <button type="button" class="btn-text-subtle" id="queueClearBtn">Limpar</button>
+        <button type="button" class="btn-text-subtle" id="queueCloseBtn">Fechar</button>
+      </div>
+    </div>
+    <div class="queue-list" id="queueList"></div>
+  </aside>
+
+  <!-- KMUSIC ISLAND: now-playing persistente estilo Dynamic Island.
+       O WebView Median nao expoe navigator.mediaSession, entao a ilha vive
+       dentro da PWA e acompanha o estado real do player. -->
+  <div class="kmusic-island is-compact" id="kmusicIsland" hidden aria-live="polite">
+    <!-- Estado compacto: so a capsula com capa + equalizer (como o Spotify) -->
+    <button type="button" class="island-pill" id="islandPill" aria-label="Expandir player">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' rx='8' fill='%231c1c21'/%3E%3C/svg%3E" id="islandArt" alt="" class="island-art" width="28" height="28" referrerpolicy="no-referrer">
+      <span class="island-eq" id="islandEq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="island-mini-title" id="islandMiniTitle">—</span>
+    </button>
+    <!-- Estado expandido: capa maior + titulo/artista + controles -->
+    <div class="island-expanded" id="islandExpanded">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='10' fill='%231c1c21'/%3E%3C/svg%3E" id="islandArtBig" alt="" class="island-art-big" width="40" height="40" referrerpolicy="no-referrer">
+      <span class="island-copy">
+        <strong id="islandTitle" class="island-title">—</strong>
+        <span id="islandArtist" class="island-artist">KMUSIC</span>
+      </span>
+      <span class="island-actions">
+        <button type="button" class="island-btn" id="islandPlayBtn" aria-label="Reproduzir ou pausar"></button>
+        <button type="button" class="island-btn" id="islandNextBtn" aria-label="Próxima faixa">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 4v16l11-8zM19 5h2v14h-2z"/></svg>
+        </button>
+        <button type="button" class="island-btn" id="islandOpenBtn" aria-label="Abrir player cheio">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </span>
+    </div>
+    <span class="island-progress" id="islandProgress"></span>
+  </div>
+
+  <!-- FULLSCREEN IMMERSIVE PLAYER: YOUTUBE MUSIC AUDIO/VIDEO SYNC + LYRICS -->
+  <div class="immersive-modal-glass" id="immersiveOverlay" role="dialog" aria-label="Player expandido">
+    <div class="imm-topbar">
+      <button type="button" class="imm-close-btn" id="immCloseBtn" title="Minimizar player" aria-label="Minimizar player">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+
+      <!-- YouTube Music Style Audio / Video Pill Switcher -->
+      <div class="ytm-mode-switch" role="tablist" aria-label="Alternar entre capa e clipe sincronizado">
+        <button type="button" role="tab" class="ytm-mode-btn" id="immModeAudioBtn" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Música</span>
+        </button>
+        <button type="button" role="tab" class="ytm-mode-btn active" id="immModeVideoBtn" aria-selected="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/></svg>
+          <span>Clipe</span>
+        </button>
+      </div>
+
+      <button type="button" class="imm-cinema-btn" id="immCinemaBtn" title="Alternar tamanho do clipe" aria-label="Alternar tamanho do clipe" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 10h8"/><path d="M8 14h5"/></svg>
+        <span>Modo Teatro</span>
+      </button>
+    </div>
+
+    <div class="imm-layout-split" id="immLayoutSplit">
+      <!-- Left / Primary Stage: Synchronized Video Clip OR Album Cover + Controls -->
+      <div class="imm-artwork-side">
+        <div class="imm-stage-box" id="immStageBox">
+          <div class="imm-cover-frame" id="immCoverFrame">
+            <img src="/assets/kmusic-mark.svg" id="immCover" alt="Capa do álbum" width="340" height="340" class="imm-cover-art" referrerpolicy="no-referrer">
+          </div>
+
+          <div class="imm-video-stage" id="immVideoStage" hidden>
+            <video id="immSyncVideo" class="imm-sync-video" width="640" height="360" muted playsinline preload="auto"></video>
+            <div id="immFallbackEmbed" class="imm-fallback-embed" hidden></div>
+            <div class="imm-video-badge" id="immVideoStatusBadge" aria-live="polite">Sincronizando clipe...</div>
+          </div>
+          <button type="button" class="imm-cinema-btn" id="immLinkClipBtn" hidden>Vincular clipe</button>
+          <p class="imm-clip-note" id="immClipNote" hidden role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="imm-meta">
+          <h2 id="immTitle" class="imm-title">Música</h2>
+          <p id="immArtist" class="imm-artist">Artista</p>
+        </div>
+
+        <div class="imm-scrubber-row">
+          <span class="time-label" id="immCurrentTime">0:00</span>
+          <input type="range" class="glass-slider scrubber-slider" id="immProgressBar" aria-label="Progresso da música" min="0" max="100" value="0" step="0.1">
+          <span class="time-label" id="immTotalTime">0:00</span>
+        </div>
+
+        <div class="imm-controls-row">
+          <button type="button" class="icon-btn-subtle mute-toggle-btn" id="immMuteBtn" title="Silenciar áudio" aria-label="Silenciar áudio" aria-pressed="false">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path class="speaker-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path class="speaker-wave speaker-wave-outer" d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              <line class="mute-slash-backdrop" x1="3" y1="3" x2="21" y2="21"/>
+              <line class="mute-slash-line" x1="3" y1="3" x2="21" y2="21"/>
+            </svg>
+          </button>
+
+          <button type="button" class="icon-btn-ctrl large" id="immPrevBtn" title="Faixa anterior" aria-label="Faixa anterior">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button type="button" class="dock-play-fab extra-large" id="immPlayBtn" title="Reproduzir ou pausar" aria-label="Reproduzir ou pausar">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          </button>
+          <button type="button" class="icon-btn-ctrl large" id="immNextBtn" title="Próxima faixa" aria-label="Próxima faixa">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Side: Live Synchronized Lyrics (stays visible while clip plays!) -->
+      <div class="imm-lyrics-side" id="immLyricsSide">
+        <div class="lyrics-video-toolbar">
+          <h3 class="lyrics-panel-title" id="lyricsPanelTitle">Letra da música</h3>
+          <button class="music-video-btn" id="immVideoBtn" type="button">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 6 3-6 3z"/></svg>
+            <span id="immVideoBtnLabel">Clipe ativo</span>
+          </button>
+        </div>
+        <div class="imm-lyrics-scroll" id="immLyrics">
+          <p class="lyrics-none">Selecione uma faixa para visualizar a letra sincronizada.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR CODE MODAL FOR WI-FI LAN CONNECT -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal-card-glass">
+      <h3 class="modal-title">Conectar Celular na Mesma Wi-Fi</h3>
+      <p class="modal-subtitle">Aponte a câmera do seu celular para abrir o KMUSIC instantaneamente:</p>
+      
+      <div class="qr-container">
+        <img id="qrCodeImage" src="/assets/kmusic-mark.svg" alt="QR Code da rede local" width="180" height="180" class="qr-code-img">
+      </div>
+
+      <p class="lan-address-label">Ou acesse pelo navegador móvel:</p>
+      <code class="lan-url-code" id="lanUrlText">http://127.0.0.1:5000</code>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-primary-glass" onclick="closeQrModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TO PLAYLIST MODAL -->
+  <div class="modal-backdrop" id="playlistModal">
+    <div class="modal-card-glass">
+      <h3 class="modal-title">Adicionar à Playlist</h3>
+      <div class="playlist-modal-list" id="playlistModalList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary-glass" onclick="openCreatePlaylistModal()">+ Criar Nova</button>
+        <button type="button" class="btn-text-subtle" onclick="closePlaylistModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLONE / IMPORT PLAYLIST MODAL -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal-card-glass import-modal-card">
+      <div class="modal-icon-header" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--accent-kmusic)" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </div>
+      <h3 class="modal-title">Clonar Playlist</h3>
+      <p class="modal-subtitle">Cole o link público de qualquer playlist do <strong>Spotify</strong> ou <strong>YouTube Music</strong> para clonar todas as faixas diretamente para seu KMUSIC:</p>
+      
+      <div class="import-input-wrap">
+        <label for="importPlaylistUrl" class="sr-only">Link da playlist</label>
+        <input type="text" id="importPlaylistUrl" placeholder="https://open.spotify.com/playlist/... ou https://music.youtube.com/playlist?list=..." class="glass-input-field">
+      </div>
+
+      <div class="import-destination" id="importDestination" aria-label="Destino das músicas importadas">
+        <label for="importDestinationSelect">Salvar músicas em</label>
+        <select id="importDestinationSelect" class="glass-input-field">
+          <option value="new">Criar nova playlist</option>
+        </select>
+        <label for="importNewPlaylistName" class="sr-only">Nome da nova playlist</label>
+        <input type="text" id="importNewPlaylistName" class="glass-input-field" placeholder="Nome da nova playlist (opcional)" maxlength="90">
+      </div>
+      <div id="importLoadingState" style="display:none; margin: 18px 0;">
+        <div class="glass-spinner"></div>
+        <p class="loading-label" id="importLoadingText">Clonando faixas e convertendo para streaming...</p>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-primary-glass" id="btnConfirmImport" onclick="executePlaylistImport()">Importar músicas</button>
+        <button type="button" class="btn-text-subtle" onclick="closeImportPlaylistModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="createPlaylistDialog" class="create-playlist-dialog" aria-labelledby="createPlaylistTitle">
+    <form id="createPlaylistForm">
+      <h2 id="createPlaylistTitle">Sua nova playlist</h2>
+      <p>Escolha um nome para reunir suas músicas favoritas.</p>
+      <label for="createPlaylistName">Nome da playlist</label>
+      <input id="createPlaylistName" name="name" maxlength="80" required autocomplete="off" placeholder="Ex.: Minhas favoritas" autofocus>
+      <p id="createPlaylistError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-text-subtle" id="cancelCreatePlaylist">Cancelar</button>
+        <button type="submit" class="btn-primary-glass">Criar playlist</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="clipLinkDialog" class="create-playlist-dialog" aria-labelledby="clipLinkTitle">
+    <form id="clipLinkForm">
+      <h2 id="clipLinkTitle">Vincular clipe</h2>
+      <p id="clipLinkTrack"></p>
+      <label for="clipLinkUrl">Link do YouTube</label>
+      <input type="url" id="clipLinkUrl" required autocomplete="off" maxlength="2048" placeholder="https://www.youtube.com/watch?v=...">
+      <label for="clipLinkOffset">Ajuste do vídeo (segundos)</label>
+      <input type="number" id="clipLinkOffset" value="0" min="-120" max="120" step="0.1" aria-describedby="clipLinkOffsetHelp">
+      <p id="clipLinkOffsetHelp">Use +8 se a música começar 8 segundos depois no clipe.</p>
+      <p id="clipLinkError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-text-subtle" id="removeClipLink" hidden>Remover</button>
+        <button type="button" class="btn-text-subtle" id="cancelClipLink">Cancelar</button>
+        <button type="submit" class="btn-primary-glass">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="discordPresenceDialog" class="create-playlist-dialog" aria-labelledby="discordPresenceTitle">
+    <form id="discordPresenceForm">
+      <h2 id="discordPresenceTitle">Presença no Discord</h2>
+      <p>Mostre a faixa e o artista que você está ouvindo no KMusic.</p>
+      <label for="discordClientId">Application ID</label>
+      <input id="discordClientId" inputmode="numeric" autocomplete="off" maxlength="20" pattern="[0-9]{17,20}">
+      <label class="discord-presence-toggle">
+        <input type="checkbox" id="discordPresenceEnabled">
+        Compartilhar minha atividade
+      </label>
+      <p id="discordPresenceStatus" role="status" aria-live="polite"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-text-subtle" id="discordPresenceClose">Fechar</button>
+        <button type="submit" class="btn-primary-glass">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="roomDialog" class="create-playlist-dialog" aria-labelledby="roomTitle">
+    <h2 id="roomTitle">Ouvir junto</h2>
+    <p>Sala privada para duas pessoas. O anfitrião controla a reprodução.</p>
+    <p id="roomStatus" role="status"></p>
+    <input id="roomJoinInput" aria-label="Convite da sala" placeholder="Cole o link ou código do convite" maxlength="512">
+    <input id="roomInvite" aria-label="Link do convite" readonly hidden>
+    <div class="modal-actions">
+      <button type="button" class="btn-text-subtle" id="roomClose">Fechar</button>
+      <button type="button" class="btn-text-subtle" id="roomJoin">Entrar na sala</button>
+      <button type="button" class="btn-primary-glass" id="roomCreate">Criar sala</button>
+      <button type="button" class="btn-primary-glass" id="roomCopy" hidden>Copiar convite</button>
+      <button type="button" class="btn-text-subtle" id="roomLeave" hidden>Sair</button>
+    </div>
+  </dialog>
+  <!-- Scripts -->
+  <script src="/js/api.js"></script>
+  <script src="/js/library.js"></script>
+  <script src="/js/player.js"></script>
+  <script src="/js/playback-keepalive.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/listening-rooms.js"></script>
+  <!-- KMUSIC Island removida: a notificacao de midia nativa vira do app Expo
+       (expo-audio setActiveForLockScreen), nao de um overlay na PWA. -->
+  <script src="/js/dock-unify.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(err => {
+          console.warn('[PWA] SW registration:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
