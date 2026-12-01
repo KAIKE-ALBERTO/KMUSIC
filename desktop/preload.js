@@ -35,7 +35,6 @@ contextBridge.exposeInMainWorld('kmusicDesktop', {
   },
   openExternal: (url) => ipcRenderer.send('kmusic-open-external', url),
   sendNowPlaying: (data) => ipcRenderer.send('kmusic-now-playing', data),
-  sendPlaybackProgress: (data) => ipcRenderer.send('kmusic-playback-progress', data),
   onDeepLink: (callback) => {
     if (typeof callback !== 'function') return () => {};
     const handler = (_event, data) => callback(data);

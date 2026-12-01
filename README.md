@@ -2,9 +2,10 @@
 
 Aplicativo pessoal de música com interface web e cliente Desktop para Windows. A base publicada inclui o cliente Electron, a interface do player e o módulo Flask das salas privadas.
 
-## KMusic Desktop 1.0.9
+## KMusic Desktop 1.0.14
 
-- Player expandido com letras, clipes e fila de reprodução.
+- Player expandido com letras, clipes e fila de reprodução. O Modo Teatro dá prioridade ao vídeo.
+- Barra lateral com playlists da conta, contagem de faixas e atalhos para criar ou importar.
 - Vínculo de clipe por faixa, com ajuste de tempo salvo no dispositivo.
 - Salas privadas para duas contas. O convidado acompanha as ações do anfitrião.
 - Integração opcional com Discord para mostrar faixa, artista e capa.
@@ -48,7 +49,7 @@ Para ativar o Discord, abra **Presença no Discord** pela bandeja do Windows e i
 
 No Desktop compatível, ative **Presença no Discord** pelo ícone na bandeja e informe o Application ID da sua própria aplicação. Crie uma sala em **Ouvir junto** e habilite **Mostrar convite na atividade do Discord** para que quem vê a atividade possa abrir a página da sala. O link pode ser usado por quem o receber, e a entrada exige uma conta no KMusic. A sala aceita um convidado por vez. A apresentação visual da atividade é definida pelo Discord.
 
-Os controles de progresso e de convite na atividade foram preparados para o Desktop **1.0.10**. Consulte a versão em `desktop/package.json` para identificar o código-fonte publicado nesta branch.
+Desde a versão **1.0.10**, a atividade do Discord recebe posição e duração. A barra de tarefas do Windows mantém apenas a indicação padrão de aplicativo aberto.
 
 ## Configuração e privacidade
 

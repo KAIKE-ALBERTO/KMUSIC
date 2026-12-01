@@ -13,7 +13,7 @@
   <!-- Google Identity Services: login com Google é opcional (o login local continua disponível). -->
   <script>window.onGoogleLibraryLoad=function(){window.dispatchEvent(new Event('google-library-load'));};</script>
   <script src="https://accounts.google.com/gsi/client?hl=pt-BR" async defer></script>
-  <title>KMUSIC: Seu universo sonoro</title>
+  <title>KMusic</title>
 
   <!-- Layout fit: runtime host/device calibration. Must run before CSS. -->
   <script src="/js/layout-fit.js"></script>
@@ -61,7 +61,6 @@
         <img src="/assets/kmusic-header.png" alt="KMUSIC" width="38" height="38" class="brand-logo-img" fetchpriority="high">
         <div class="brand-titles">
           <span class="brand-title">KMUSIC</span>
-          <span class="brand-version">SEU UNIVERSO SONORO</span>
         </div>
       </div>
 
@@ -90,7 +89,7 @@
 
       <div class="sidebar-divider"></div>
 
-      <div class="sidebar-section-title">Playlists e Coleções</div>
+      <h2 class="sidebar-section-title">Suas playlists</h2>
       <div class="sidebar-shortcuts collection-actions" role="group" aria-label="Ações de playlists e coleções">
         <button type="button" class="shortcut-item" onclick="openCreatePlaylistModal()">
           <div class="shortcut-icon plus-glass" aria-hidden="true">
@@ -102,10 +101,11 @@
           <div class="shortcut-icon import-glass" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           </div>
-          <span>Clonar Playlist (YT / Spotify)</span>
+          <span>Importar playlist</span>
         </button>
       </div>
 
+      <ul class="sidebar-playlists" id="sidebarPlaylists" aria-label="Suas playlists"></ul>
     </aside>
 
     <!-- Main Content Area -->
@@ -464,7 +464,6 @@
           <div class="imm-video-stage" id="immVideoStage" hidden>
             <video id="immSyncVideo" class="imm-sync-video" width="640" height="360" muted playsinline preload="auto"></video>
             <div id="immFallbackEmbed" class="imm-fallback-embed" hidden></div>
-            <div class="imm-video-badge" id="immVideoStatusBadge" aria-live="polite">Sincronizando clipe...</div>
           </div>
           <button type="button" class="imm-cinema-btn" id="immLinkClipBtn" hidden>Vincular clipe</button>
           <p class="imm-clip-note" id="immClipNote" hidden role="status" aria-live="polite"></p>
@@ -638,6 +637,7 @@
     <p id="roomStatus" role="status"></p>
     <input id="roomJoinInput" aria-label="Convite da sala" placeholder="Cole o link ou código do convite" maxlength="512">
     <input id="roomInvite" aria-label="Link do convite" readonly hidden>
+    <label id="roomDiscordLabel" hidden><input type="checkbox" id="roomDiscordShare"> Mostrar convite na atividade do Discord</label>
     <div class="modal-actions">
       <button type="button" class="btn-text-subtle" id="roomClose">Fechar</button>
       <button type="button" class="btn-text-subtle" id="roomJoin">Entrar na sala</button>

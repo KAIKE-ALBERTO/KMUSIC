@@ -8,6 +8,17 @@
   const create = document.getElementById('roomCreate');
   const copy = document.getElementById('roomCopy');
   const leave = document.getElementById('roomLeave');
+  const discordLabel = document.getElementById('roomDiscordLabel');
+  const discordShare = document.getElementById('roomDiscordShare');
+  let sharedInvite = null;
+
+  function publishInvite() {
+    const value = discordShare.checked && room?.role === 'host' && !room.guest ? room.invite : null;
+    if (value === sharedInvite) return;
+    sharedInvite = value;
+    window.dispatchEvent(new CustomEvent('kmusic-room-share', { detail: value }));
+  }
+  discordShare.addEventListener('change', publishInvite);
   const join = document.getElementById('roomJoin');
   const joinInput = document.getElementById('roomJoinInput');
   let room;
@@ -39,6 +50,8 @@
     joinInput.hidden = Boolean(room);
     copy.hidden = room?.role !== 'host';
     invite.hidden = copy.hidden;
+    discordLabel.hidden = !window.kmusicDesktop || room?.role !== 'host' || room.guest;
+    publishInvite();
     leave.hidden = !room;
     [button, mobileButton].forEach(btn => btn.setAttribute('aria-pressed', String(Boolean(room))));
     invite.value = room?.invite ? new URL('/#ouvir-junto=' + room.invite, location.origin).href : '';
@@ -60,6 +73,7 @@
   function setRoom(value) {
     clearTimeout(timer);
     room = value;
+    discordShare.checked = false;
     remote = null;
     player.setRoomGuest(room?.role === 'guest');
     render();

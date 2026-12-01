@@ -419,18 +419,6 @@ ipcMain.on('kmusic-open-external', (event, url) => {
   }
 });
 
-ipcMain.on('kmusic-playback-progress', (_event, data) => {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  try {
-    const ratio = Math.max(0, Math.min(1, (Number(data?.progress) || 0) / 100));
-    mainWindow.setProgressBar(ratio, {
-      mode: data?.playing === false ? 'paused' : 'normal'
-    });
-  } catch {
-    // Platform without taskbar progress support.
-  }
-});
-
 function isPlayerFrame(event) {
   return Boolean(mainWindow && event.sender === mainWindow.webContents && event.senderFrame &&
     !event.senderFrame.parent && URL.canParse(event.senderFrame.url) &&
@@ -469,14 +457,21 @@ ipcMain.on('kmusic-now-playing', (event, data) => {
     artwork: text(data?.artwork, 2048),
     playing: data?.playing === true,
     canNext: data?.canNext === true,
-    canPrevious: data?.canPrevious === true
+    canPrevious: data?.canPrevious === true,
+    duration: Number.isFinite(data?.duration) ? data.duration : 0,
+    position: Number.isFinite(data?.position) ? data.position : 0,
+    roomInvite: /^[A-Za-z0-9_-]{22}$/.test(data?.roomInvite || '') ? data.roomInvite : null
   };
   publishWindowsMedia(data);
+  const previous = lastNowPlaying;
   lastNowPlaying = data;
+  const origin = new URL(APP_URL);
+  const roomUrl = origin.protocol === 'https:' && data.roomInvite
+    ? new URL('/#ouvir-junto=' + data.roomInvite, origin).href : null;
   const cover = data.artwork && URL.canParse(data.artwork, APP_URL) ? new URL(data.artwork, APP_URL) : null;
-  discord.update({ ...data, artwork: cover?.href });
+  discord.update({ ...data, artwork: cover?.href, roomUrl });
   try {
-    if (!data?.playing || backgroundTest) return;
+    if (!data.playing || backgroundTest || (previous?.playing && previous.title === data.title && previous.artist === data.artist)) return;
     const notification = new Notification({
       title: data.title || 'KMusic',
       body: data.artist ? `${data.artist} — tocando agora` : 'Tocando agora'

@@ -1,6 +1,6 @@
 {
   "name": "kmusic-desktop",
-  "version": "1.0.9",
+  "version": "1.0.14",
   "description": "KMusic Desktop - music streaming in a native window",
   "main": "main.js",
   "author": "KAIKE",

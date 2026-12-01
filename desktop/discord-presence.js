@@ -94,7 +94,14 @@ class DiscordPresence {
   update(data) {
     const title = data?.title?.trim();
     const artwork = data?.artwork && URL.canParse(data.artwork) ? new URL(data.artwork) : null;
+    const position = data?.position;
+    const duration = data?.duration;
+    const hasTimeline = Number.isFinite(duration) && duration > 0 && duration <= 86400 &&
+      Number.isFinite(position) && position >= 0 && position < duration;
+    const start = hasTimeline ? Math.round((Date.now() - position * 1000) / 1000) * 1000 : 0;
+    this.roomUrl = data?.roomUrl || null;
     this.activity = data?.playing && title ? {
+      ...(hasTimeline ? { timestamps: { start, end: start + Math.round(duration * 1000) } } : {}),
       type: 2,
       details: title.slice(0, 128),
       state: data.artist?.trim().slice(0, 128) || 'KMusic',
@@ -108,7 +115,9 @@ class DiscordPresence {
   flush() {
     if (!this.socket || (this.state !== 'ready' && this.state !== 'error')) return;
     const activity = this.activity && { ...this.activity };
-    if (activity && this.userId) {
+    if (activity && this.roomUrl) {
+      activity.buttons = [{ label: 'Ouvir junto no KMusic', url: this.roomUrl }];
+    } else if (activity && this.userId) {
       activity.buttons = [{ label: 'Pedir para ouvir junto', url: 'https://discord.com/users/' + this.userId }];
     }
     const value = JSON.stringify(activity);

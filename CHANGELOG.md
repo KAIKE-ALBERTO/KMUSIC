@@ -1,5 +1,24 @@
 # Histórico de versões Desktop
 
+## 1.0.14
+
+- Barra lateral reorganizada com links diretos para playlists e contagem de faixas.
+- Removido o slogan do cabeçalho e do título da janela.
+
+## 1.0.12–1.0.13
+
+- Removidos o título duplicado e o selo de sincronização do KMusic sobre os clipes.
+- Vídeo e barra do player usam mais largura no Desktop. O painel de letras recolhe quando a letra não está disponível ou o Modo Teatro é ativado.
+
+## 1.0.11
+
+- Removido o indicador de progresso da música na barra de tarefas do Windows.
+
+## 1.0.10
+
+- Posição e duração na atividade do Discord.
+- Compartilhamento opcional de convite da sala pelo cartão do Discord.
+
 ## 1.0.9
 
 - Corrigida a associação do ícone do KMusic na barra de tarefas do Windows.

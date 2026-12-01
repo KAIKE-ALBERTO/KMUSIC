@@ -192,7 +192,6 @@
   const immVideoStage = document.getElementById('immVideoStage');
   const immSyncVideo = document.getElementById('immSyncVideo');
   const immFallbackEmbed = document.getElementById('immFallbackEmbed');
-  const immVideoStatusBadge = document.getElementById('immVideoStatusBadge');
   const immTitle = document.getElementById('immTitle');
   const immArtist = document.getElementById('immArtist');
   const immLyrics = document.getElementById('immLyrics');
@@ -243,7 +242,6 @@
   let clipLoadTimer;
   const embedOrigin = 'https://www.youtube-nocookie.com';
   let activeClip = null; // { forVideoId, clipVideoId, streamUrl, duration, usingEmbed }
-  let badgeHideTimer = null;
 
   // Warm stream cache on hover/touch
   const warmedTracks = new Set();
@@ -311,6 +309,7 @@
 
     const previousView = currentView;
     currentView = target;
+    updateSidebarPlaylistSelection();
     if (target === 'home' && previousView === 'search' && searchInput) {
       clearTimeout(searchTimer);
       searchInput.value = '';
@@ -1108,6 +1107,45 @@
     dialog.querySelector('#cancelDeletePlaylist').focus();
   };
 
+  const sidebarPlaylists = document.getElementById('sidebarPlaylists');
+
+  function updateSidebarPlaylistSelection() {
+    sidebarPlaylists?.querySelectorAll('button[data-playlist-id]').forEach(button => {
+      if (currentView === 'playlist' && button.dataset.playlistId === String(activePlaylistId)) {
+        button.setAttribute('aria-current', 'page');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function renderSidebarPlaylists() {
+    if (!sidebarPlaylists) return;
+    const playlists = library.getPlaylists();
+    sidebarPlaylists.innerHTML = playlists.length ? playlists.map(playlist => {
+      const name = escapeHtml(playlist.name || 'Playlist');
+      const count = playlist.tracks?.length || 0;
+      return '<li><button type="button" class="sidebar-playlist" data-playlist-id="' +
+        escapeHtml(String(playlist.id)) + '" title="' + name + '">' +
+        '<span class="sidebar-playlist-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h15M4 11h15M4 16h9"/><path d="m16 16 4 3-4 3z"/></svg></span>' +
+        '<span class="sidebar-playlist-details"><span class="sidebar-playlist-name">' + name +
+        '</span><span class="sidebar-playlist-count">' + count + (count === 1 ? ' faixa' : ' faixas') +
+        '</span></span></button></li>';
+    }).join('') : '<li class="sidebar-playlists-empty">Crie ou importe uma playlist para encontrá-la aqui.</li>';
+    updateSidebarPlaylistSelection();
+  }
+
+  sidebarPlaylists?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-playlist-id]');
+    if (button) window.openPlaylistDetail(button.dataset.playlistId);
+  });
+
+  library.subscribe((event, payload) => {
+    if (event === 'loaded' || (event === 'change' && payload?.key === library.STORAGE_KEYS.PLAYLISTS)) {
+      renderSidebarPlaylists();
+    }
+  });
+
   window.openPlaylistDetail = function(playlistId) {
     activePlaylistId = playlistId;
     const p = library.getPlaylists().find(x => x.id === playlistId);
@@ -1153,18 +1191,6 @@
   // 8. Synchronized Video Stage Engine (YouTube Music Style)
   // ──────────────────────────────────────────────────────────
 
-  function showVideoStatusBadge(text, autoFade = false) {
-    if (!immVideoStatusBadge) return;
-    clearTimeout(badgeHideTimer);
-    immVideoStatusBadge.textContent = text;
-    immVideoStatusBadge.classList.remove('faded');
-    if (autoFade) {
-      badgeHideTimer = setTimeout(() => {
-        immVideoStatusBadge.classList.add('faded');
-      }, 2800);
-    }
-  }
-
   let embedReportedTime = 0;
   let lastEmbedSeekStamp = 0;
 
@@ -1183,7 +1209,6 @@
           clearTimeout(clipLoadTimer);
           clipLoadTimer = null;
           syncVideoPlayState(!player.audio.paused);
-          showVideoStatusBadge('Clipe sincronizado', true);
         }
       }
       if (msg?.event === 'infoDelivery' && msg?.info && typeof msg.info.currentTime === 'number') {
@@ -1290,7 +1315,6 @@
 
   function teardownVideoElements() {
     clearTimeout(clipLoadTimer);
-    clearTimeout(badgeHideTimer);
     clipLoadTimer = null;
     if (immSyncVideo) {
       try { immSyncVideo.pause(); } catch {}
@@ -1301,10 +1325,6 @@
     if (immFallbackEmbed) {
       immFallbackEmbed.replaceChildren();
       immFallbackEmbed.hidden = true;
-    }
-    if (immVideoStatusBadge) {
-      immVideoStatusBadge.textContent = '';
-      immVideoStatusBadge.classList.remove('faded');
     }
     setClipNote('');
     // Reset embed sync bookkeeping so a new track can't inherit stale timing.
@@ -1340,7 +1360,7 @@
     frame.height = '360';
     frame.allow = 'autoplay; encrypted-media; picture-in-picture';
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.src = `${embedOrigin}/embed/${clipVideoId}?enablejsapi=1&autoplay=${player.audio.paused || player.audio.currentTime + (clip.offset || 0) < 0 ? 0 : 1}&mute=1&controls=0&disablekb=1&modestbranding=1&rel=0&playsinline=1&start=${startSec}&origin=${encodeURIComponent(window.location.origin)}`;
+    frame.src = `${embedOrigin}/embed/${clipVideoId}?enablejsapi=1&autoplay=${player.audio.paused || player.audio.currentTime + (clip.offset || 0) < 0 ? 0 : 1}&mute=1&controls=0&disablekb=1&rel=0&playsinline=1&start=${startSec}&origin=${encodeURIComponent(window.location.origin)}`;
     frame.addEventListener('load', () => {
       if (activeClip !== clip) return;
       frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), embedOrigin);
@@ -1497,7 +1517,6 @@
     if (link) {
       activeClip = { forVideoId: track.videoId, clipVideoId: link.videoId, offset: link.offset };
       updateStageModeUI();
-      showVideoStatusBadge('Carregando clipe…');
       activateEmbedFallback(link.videoId, track.title);
       return;
     }
@@ -1531,7 +1550,6 @@
       };
 
       updateStageModeUI();
-      showVideoStatusBadge('Sincronizando clipe...', false);
 
       if (immSyncVideo) {
         immSyncVideo.hidden = false;
@@ -1559,11 +1577,6 @@
       if (!player.audio.paused) {
         immSyncVideo.play().catch(() => {});
       }
-      showVideoStatusBadge('Clipe sincronizado', true);
-    });
-
-    immSyncVideo.addEventListener('playing', () => {
-      showVideoStatusBadge('Clipe sincronizado', true);
     });
 
     immSyncVideo.addEventListener('error', () => {
@@ -1596,7 +1609,6 @@
         updateStageModeUI();
         syncVideoTime(true);
         syncVideoPlayState(!player.audio.paused);
-        showVideoStatusBadge('Clipe sincronizado', true);
       } else if (player.currentTrack) {
         prepareSyncedVideoForTrack(player.currentTrack);
       } else {
@@ -1735,6 +1747,12 @@
     if (queueDrawer?.classList.contains('open')) renderQueueDrawer();
   });
 
+  let discordRoomInvite = null;
+  window.addEventListener('kmusic-room-share', event => {
+    discordRoomInvite = event.detail;
+    publishNowPlaying(!player.audio.paused && !player.audio.ended);
+  });
+
   function publishNowPlaying(playing) {
     const track = player.currentTrack;
     if (!track || !window.kmusicDesktop?.sendNowPlaying) return;
@@ -1742,6 +1760,9 @@
       title: track.title,
       artist: track.artist,
       artwork: track.artwork,
+      position: player.audio.currentTime,
+      duration: player.getDuration(),
+      roomInvite: discordRoomInvite,
       playing,
       canNext: player.currentIndex + 1 < player.queue.length || player.repeatMode === 'all' ||
         (player.isShuffle && player.queue.length > 1),
@@ -1755,6 +1776,9 @@
     });
   }
   player.on('stopped', () => window.kmusicDesktop?.sendNowPlaying?.({}));
+  for (const event of ['playing', 'seeked', 'ended']) {
+    player.audio.addEventListener(event, () => publishNowPlaying(!player.audio.paused && !player.audio.ended));
+  }
 
   player.on('play', () => {
     updatePlayPauseIcons(true);
@@ -1767,12 +1791,6 @@
     updatePlayPauseIcons(false);
     syncVideoPlayState(false);
     publishNowPlaying(false);
-    if (window.kmusicDesktop?.sendPlaybackProgress) {
-      window.kmusicDesktop.sendPlaybackProgress({
-        progress: player.getDuration() ? (player.audio.currentTime / player.getDuration()) * 100 : 0,
-        playing: false
-      });
-    }
   });
 
   player.on('buffering', (active) => {
@@ -1862,12 +1880,6 @@
     if (immCurrentTime) immCurrentTime.textContent = formatTime(currentTime);
     if (immTotalTime) immTotalTime.textContent = duration > 0 ? formatTime(duration) : '--:--';
 
-    if (window.kmusicDesktop?.sendPlaybackProgress) {
-      window.kmusicDesktop.sendPlaybackProgress({
-        progress,
-        playing: !player.audio.paused
-      });
-    }
   });
 
   function updatePlayPauseIcons(isPlaying) {
@@ -2328,6 +2340,7 @@
     updateMuteButtonsUI({ muted: player.isMuted, volume: player.audio.volume });
     updateStageModeUI();
     updateHomeFilterVisibility();
+    renderSidebarPlaylists();
     switchView('home');
     loadDashboard();
   });
